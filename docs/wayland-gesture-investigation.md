@@ -98,10 +98,13 @@ State flow for one physical gesture:
    - vertical requires `|dy| >= diagonalRatio * |dx|` (default ratio 2);
      otherwise the gesture is `IGNORED` and all remaining events are
      propagated to GNOME.
-   - a vertical gesture becomes `HANDLING`: this and all following events are
-     claimed with `EVENT_STOP`.
+   - a direction whose action is disabled in preferences is likewise
+     `IGNORED` (#20), so GNOME's own trackers can still use the gesture.
+   - an enabled vertical gesture becomes `HANDLING`: this and all following
+     events are claimed with `EVENT_STOP`.
 4. Direction is locked from the cumulative vertical delta and an action fires
-   once the signed distance in that direction reaches `actionThreshold`
+   once the signed distance in that direction (including the travel
+   accumulated before classification, #22) reaches `actionThreshold`
    (default 100 unaccelerated units). A direction reversal before the
    threshold cannot fire an action.
 5. `END` finalizes a claimed gesture; `CANCEL` finalizes it without firing.
@@ -136,8 +139,8 @@ revisited; this dependency is documented here rather than hidden in code.
 
 - [x] Source-level API investigation completed against GNOME Shell / Mutter
       51.1.
-- [x] Recognizer behavior covered by automated unit tests (`npm test`, 14
-      tests): four-finger up/down, thresholds, horizontal/diagonal rejection,
+- [x] Recognizer behavior covered by automated unit tests (`npm test`):
+      four-finger up/down, thresholds, horizontal/diagonal rejection,
       three-finger rejection, cancellation, reversal, reset, malformed deltas.
 - [x] Physical touchpad with gesture capability confirmed present via
       `libinput list-devices`.
@@ -185,3 +188,8 @@ revisited; this dependency is documented here rather than hidden in code.
 - [ ] Small four-finger movements: no log line.
 - [ ] Abort a swipe mid-way: no log line.
 - [ ] Disable/re-enable the extension between gestures: no stale actions.
+
+> **Known gaps:** the four unchecked items above are still unverified on
+> hardware (checked 2026-12-01, #24). They are covered by unit tests where
+> the recognizer is concerned, but no one has yet confirmed them on a
+> physical touchpad; do not treat them as verified behavior.

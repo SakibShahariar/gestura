@@ -4,11 +4,15 @@
 
 Gestura is a GNOME Shell extension for touchpad-driven window management.
 
-The initial scope is deliberately limited to:
+The scope is deliberately limited to:
 - Four-finger swipe down: minimize the focused window.
 - Four-finger swipe up: restore the most recently minimized window.
+- Four-finger swipe left/right: move the focused window to the adjacent
+  workspace (opt-in, off by default; added in #16 at the maintainer's
+  request).
 
-Do not add workspace switching, app launching, browser controls, or other gestures unless the maintainer explicitly requests them.
+Do not add further gestures, app launching, browser controls, or other
+features unless the maintainer explicitly requests them.
 
 ## Technical direction
 
