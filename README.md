@@ -35,7 +35,7 @@ gnome-extensions install --force gestura@sakibshahariar.github.io.shell-extensio
 Or link a checkout for development:
 
 ```sh
-ln -s "$PWD/gestura" ~/.local/share/gnome-shell/extensions/gestura@sakibshahariar.github.io
+ln -s "$PWD" ~/.local/share/gnome-shell/extensions/gestura@sakibshahariar.github.io
 ```
 
 GNOME 51 discovers extensions only at startup, so **log out and back in**, then:
