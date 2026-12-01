@@ -6,6 +6,7 @@ import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {actionForDirection} from './actionDispatch.js';
 import {feedbackFor} from './actionFeedback.js';
 import {
     Direction,
@@ -146,25 +147,11 @@ export default class GesturaExtension extends Extension {
     }
 
     _onGesture(direction, distance, time) {
-        let action = null;
-        switch (direction) {
-        case Direction.DOWN:
-            if (this._settings.get_boolean('enable-minimize'))
-                action = 'minimize';
-            break;
-        case Direction.UP:
-            if (this._settings.get_boolean('enable-restore'))
-                action = 'restore';
-            break;
-        case Direction.LEFT:
-            if (this._settings.get_boolean('enable-workspace-move'))
-                action = 'workspace-left';
-            break;
-        case Direction.RIGHT:
-            if (this._settings.get_boolean('enable-workspace-move'))
-                action = 'workspace-right';
-            break;
-        }
+        const action = actionForDirection(direction, {
+            minimize: this._settings.get_boolean('enable-minimize'),
+            restore: this._settings.get_boolean('enable-restore'),
+            workspaceMove: this._settings.get_boolean('enable-workspace-move'),
+        });
 
         if (!action) {
             console.log(`Gestura: swipe ${direction} ignored (disabled in preferences)`);
