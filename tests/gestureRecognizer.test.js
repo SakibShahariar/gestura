@@ -279,6 +279,43 @@ test('strictness also gates horizontal swipes, as documented', () => {
     assert.ok(claimed.every(value => value === false));
 });
 
+test('a direction whose action is disabled is never claimed', () => {
+    // Only minimize (down) enabled: swipe up must be left to GNOME so the
+    // overview can open, while swipe down still works.
+    const {recognizer, gestures} = makeRecognizer({
+        allowedDirections: [Direction.DOWN],
+    });
+
+    const claimedUp = swipe(recognizer, {dy: -10});
+    assert.equal(gestures.length, 0);
+    assert.ok(claimedUp.every(value => value === false));
+
+    const claimedDown = swipe(recognizer, {dy: 10});
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].direction, Direction.DOWN);
+    assert.ok(claimedDown.slice(2).every(Boolean));
+});
+
+test('no allowed directions claims nothing', () => {
+    const {recognizer, gestures} = makeRecognizer({allowedDirections: []});
+    const claimed = swipe(recognizer, {dy: -10});
+    assert.equal(gestures.length, 0);
+    assert.ok(claimed.every(value => value === false));
+});
+
+test('allowedDirections can be updated live between gestures', () => {
+    const {recognizer, gestures} = makeRecognizer({
+        allowedDirections: [Direction.DOWN],
+    });
+    swipe(recognizer, {dy: -10});
+    assert.equal(gestures.length, 0);
+
+    recognizer.allowedDirections = [Direction.UP, Direction.DOWN];
+    swipe(recognizer, {dy: -10});
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].direction, Direction.UP);
+});
+
 test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({actionThreshold: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({fingerCount: 0}), TypeError);
@@ -286,4 +323,6 @@ test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({onGesture: null}), TypeError);
     assert.throws(() => new GestureRecognizer({allowedOrientations: []}), TypeError);
     assert.throws(() => new GestureRecognizer({allowedOrientations: ['diagonal']}), TypeError);
+    assert.throws(() => new GestureRecognizer({allowedDirections: ['sideways']}), TypeError);
+    assert.throws(() => new GestureRecognizer({allowedDirections: 'up'}), TypeError);
 });

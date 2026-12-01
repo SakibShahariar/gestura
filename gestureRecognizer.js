@@ -50,6 +50,7 @@ export class GestureRecognizer {
         actionThreshold = 100,
         diagonalRatio = 2,
         allowedOrientations = ['vertical'],
+        allowedDirections = Object.values(Direction),
         onGesture = () => {},
     } = {}) {
         if (!Number.isInteger(fingerCount) || fingerCount < 1)
@@ -62,6 +63,9 @@ export class GestureRecognizer {
             allowedOrientations.length === 0 ||
             allowedOrientations.some(o => !['vertical', 'horizontal'].includes(o)))
             throw new TypeError('allowedOrientations must contain vertical and/or horizontal');
+        if (!Array.isArray(allowedDirections) ||
+            allowedDirections.some(d => !Object.values(Direction).includes(d)))
+            throw new TypeError('allowedDirections must contain only Direction values');
         if (typeof onGesture !== 'function')
             throw new TypeError('onGesture must be a function');
 
@@ -73,6 +77,7 @@ export class GestureRecognizer {
         this.actionThreshold = actionThreshold;
         this.diagonalRatio = diagonalRatio;
         this.allowedOrientations = [...allowedOrientations];
+        this.allowedDirections = [...allowedDirections];
         this.onGesture = onGesture;
 
         this.reset();
@@ -168,22 +173,28 @@ export class GestureRecognizer {
             const horizontal = absX >= this.diagonalRatio * absY;
 
             let orientation = null;
-            if (vertical && this.allowedOrientations.includes('vertical'))
+            let direction = null;
+            if (vertical && this.allowedOrientations.includes('vertical')) {
                 orientation = 'vertical';
-            else if (horizontal && this.allowedOrientations.includes('horizontal'))
+                direction = this._cumulativeY < 0 ? Direction.UP : Direction.DOWN;
+            } else if (horizontal && this.allowedOrientations.includes('horizontal')) {
                 orientation = 'horizontal';
+                direction = this._cumulativeX < 0 ? Direction.LEFT : Direction.RIGHT;
+            }
 
-            if (!orientation) {
-                // Diagonal, or an orientation we do not handle: leave it to GNOME.
+            if (!orientation || !this.allowedDirections.includes(direction)) {
+                // Diagonal, an orientation we do not handle, or a direction
+                // whose action is disabled in preferences: leave it to GNOME.
+                // Nothing has been claimed yet, so GNOME's own trackers can
+                // still take the gesture (e.g. swipe up opens the overview
+                // when restore is disabled).
                 this.reset();
                 this._state = State.IGNORED;
                 return false;
             }
 
             this._orientation = orientation;
-            this._direction = orientation === 'vertical'
-                ? (this._cumulativeY < 0 ? Direction.UP : Direction.DOWN)
-                : (this._cumulativeX < 0 ? Direction.LEFT : Direction.RIGHT);
+            this._direction = direction;
             this._state = State.HANDLING;
             this._claimed = true;
             // The travel accumulated while PENDING counts toward the action

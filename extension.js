@@ -45,6 +45,7 @@ export default class GesturaExtension extends Extension {
             diagonalRatio: ratioForStrictness(
                 this._settings.get_int('diagonal-strictness')),
             allowedOrientations: this._allowedOrientations(),
+            allowedDirections: this._allowedDirections(),
             onGesture: ({direction, distance, time}) =>
                 this._onGesture(direction, distance, time),
         });
@@ -59,6 +60,13 @@ export default class GesturaExtension extends Extension {
         });
         this._workspaceMoveId = this._settings.connect('changed::enable-workspace-move', () => {
             this._recognizer.allowedOrientations = this._allowedOrientations();
+            this._recognizer.allowedDirections = this._allowedDirections();
+        });
+        this._minimizeId = this._settings.connect('changed::enable-minimize', () => {
+            this._recognizer.allowedDirections = this._allowedDirections();
+        });
+        this._restoreId = this._settings.connect('changed::enable-restore', () => {
+            this._recognizer.allowedDirections = this._allowedDirections();
         });
 
         // Capture phase runs before GNOME Shell's own swipe trackers, which
@@ -81,6 +89,12 @@ export default class GesturaExtension extends Extension {
         if (this._workspaceMoveId)
             this._settings.disconnect(this._workspaceMoveId);
         this._workspaceMoveId = null;
+        if (this._minimizeId)
+            this._settings.disconnect(this._minimizeId);
+        this._minimizeId = null;
+        if (this._restoreId)
+            this._settings.disconnect(this._restoreId);
+        this._restoreId = null;
 
         this._recognizer?.reset();
         this._recognizer = null;
@@ -186,6 +200,17 @@ export default class GesturaExtension extends Extension {
         return this._settings.get_boolean('enable-workspace-move')
             ? ['vertical', 'horizontal']
             : ['vertical'];
+    }
+
+    _allowedDirections() {
+        const directions = [];
+        if (this._settings.get_boolean('enable-minimize'))
+            directions.push(Direction.DOWN);
+        if (this._settings.get_boolean('enable-restore'))
+            directions.push(Direction.UP);
+        if (this._settings.get_boolean('enable-workspace-move'))
+            directions.push(Direction.LEFT, Direction.RIGHT);
+        return directions;
     }
 
     _showFeedback({iconName, label}) {
