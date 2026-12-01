@@ -19,11 +19,19 @@ gestures are left to GNOME.
 
 - GNOME Shell **51** on **Wayland**
 - A touchpad with four-finger swipe support
-- `glib-compile-schemas` to build the bundle
+- `glib-compile-schemas` (only for building the bundle from source)
 
 ## Installation
 
-Install a bundle:
+Download the bundle from the
+[latest release](https://github.com/SakibShahariar/gestura/releases) and
+install it:
+
+```sh
+gnome-extensions install --force gestura@sakibshahariar.github.io.shell-extension.zip
+```
+
+Or build a bundle from source:
 
 ```sh
 git clone https://github.com/SakibShahariar/gestura.git
