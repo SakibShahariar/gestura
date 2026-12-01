@@ -50,6 +50,32 @@ test('recognizes downward swipes independently of upward ones', () => {
     assert.deepEqual(gestures.map(g => g.direction), [Direction.UP, Direction.DOWN]);
 });
 
+test('action threshold counts pre-classification travel', () => {
+    const {recognizer, gestures} = makeRecognizer();
+    send(recognizer, GesturePhase.BEGIN, 4);
+    // 19 steps of 5 units = 95 travelled: not yet.
+    for (let i = 0; i < 19; i++)
+        send(recognizer, GesturePhase.UPDATE, 4, 0, -5);
+    assert.equal(gestures.length, 0);
+    // The 20th step reaches exactly 100 units of total travel.
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -5);
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].distance, 100);
+});
+
+test('one large jump and many small steps report the same distance', () => {
+    const jump = makeRecognizer();
+    send(jump.recognizer, GesturePhase.BEGIN, 4);
+    send(jump.recognizer, GesturePhase.UPDATE, 4, 0, -100);
+    assert.equal(jump.gestures.length, 1);
+    assert.equal(jump.gestures[0].distance, 100);
+
+    const short = makeRecognizer();
+    send(short.recognizer, GesturePhase.BEGIN, 4);
+    send(short.recognizer, GesturePhase.UPDATE, 4, 0, -99);
+    assert.equal(short.gestures.length, 0);
+});
+
 test('small movements never trigger an action', () => {
     const {recognizer, gestures} = makeRecognizer();
     swipe(recognizer, {dy: -2, steps: 10});

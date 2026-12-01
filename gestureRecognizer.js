@@ -186,9 +186,15 @@ export class GestureRecognizer {
                 : (this._cumulativeX < 0 ? Direction.LEFT : Direction.RIGHT);
             this._state = State.HANDLING;
             this._claimed = true;
+            // The travel accumulated while PENDING counts toward the action
+            // threshold, so the configured sensitivity means the same total
+            // distance regardless of how the deltas were chunked.
+            this._distance = orientation === 'horizontal'
+                ? this._cumulativeX : this._cumulativeY;
+        } else {
+            this._distance += this._orientation === 'horizontal' ? dx : dy;
         }
 
-        this._distance += this._orientation === 'horizontal' ? dx : dy;
         this._maybeFire(time);
         return true;
     }
