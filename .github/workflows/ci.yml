@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.x"
 
@@ -47,6 +47,15 @@ jobs:
           print("Repository documentation and metadata are valid.")
           PY
 
+      - name: Syntax-check Shell-facing files
+        run: |
+          # extension.js and prefs.js import gi:// and resource:// modules
+          # that only exist inside GNOME Shell, so they cannot be imported
+          # by the unit tests; at least prove they parse as valid modules.
+          for file in extension.js prefs.js; do
+            node --input-type=module --check < "$file"
+          done
+
       - name: Run unit tests
         run: node --test tests/*.test.js
 
@@ -63,6 +72,7 @@ jobs:
           expected = {
               "metadata.json",
               "extension.js",
+              "actionDispatch.js",
               "actionFeedback.js",
               "prefs.js",
               "gestureRecognizer.js",
@@ -84,5 +94,11 @@ jobs:
           print("Extension bundle is valid.")
           PY
 
-      - name: Check patch whitespace
-        run: git diff --check
+      - name: Check trailing whitespace
+        run: |
+          # `git diff --check` on a fresh checkout always sees an empty
+          # diff, so scan the tracked files themselves instead.
+          if git grep -nI -e ' $' -- .; then
+            echo "::error::Trailing whitespace in the lines above."
+            exit 1
+          fi
