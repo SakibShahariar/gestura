@@ -44,8 +44,8 @@ export default class GesturaPreferences extends ExtensionPreferences {
             Gio.SettingsBindFlags.DEFAULT);
 
         const strictness = new Adw.ComboRow({
-            title: 'Vertical swipe strictness',
-            subtitle: 'Relaxed accepts more diagonal movement; Strict requires a straighter swipe.',
+            title: 'Swipe strictness',
+            subtitle: 'Relaxed accepts more diagonal movement; Strict requires a straighter swipe. Applies to horizontal swipes too when workspace moves are on.',
             model: new Gtk.StringList({
                 strings: STRICTNESS_PRESETS.map(preset => preset.label),
             }),

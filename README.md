@@ -57,7 +57,7 @@ Open with `gnome-extensions prefs gestura@sakibshahariar.github.io`.
 | Restore on swipe up | On |
 | Move window on horizontal swipe | Off |
 | Gesture sensitivity | 100 (40-300) |
-| Vertical swipe strictness | Balanced (Relaxed / Balanced / Strict) |
+| Swipe strictness | Balanced (Relaxed / Balanced / Strict) |
 | Focus restored windows | Off |
 | Show on-screen feedback | On |
 

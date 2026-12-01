@@ -29,10 +29,12 @@
     <key name="diagonal-strictness" type="i">
       <range min="0" max="2"/>
       <default>1</default>
-      <summary>Vertical swipe strictness</summary>
+      <summary>Swipe strictness</summary>
       <description>
         0 = Relaxed (ratio 1.0), 1 = Balanced (ratio 2.0), 2 = Strict
-        (ratio 3.0). Higher values require a straighter vertical swipe.
+        (ratio 3.0). Higher values require a straighter swipe. Applies to
+        vertical swipes and, when workspace moves are enabled, to
+        horizontal swipes as well.
       </description>
     </key>
     <key name="focus-restored-window" type="b">

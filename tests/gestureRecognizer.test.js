@@ -258,6 +258,27 @@ test('strictness changes whether a diagonal swipe is claimed', () => {
     send(balanced.recognizer, GesturePhase.END, 4);
 });
 
+test('strictness also gates horizontal swipes, as documented', () => {
+    const horizontal = {allowedOrientations: ['vertical', 'horizontal']};
+
+    // dx:dy = 2.5:1 passes Balanced (ratio 2) but not Strict (ratio 3).
+    const balanced = makeRecognizer({...horizontal, diagonalRatio: ratioForStrictness(1)});
+    send(balanced.recognizer, GesturePhase.BEGIN, 4);
+    for (let i = 0; i < 20; i++)
+        send(balanced.recognizer, GesturePhase.UPDATE, 4, 10, 4);
+    send(balanced.recognizer, GesturePhase.END, 4);
+    assert.equal(balanced.gestures.length, 1);
+    assert.equal(balanced.gestures[0].direction, Direction.RIGHT);
+
+    const strict = makeRecognizer({...horizontal, diagonalRatio: ratioForStrictness(2)});
+    const claimed = [send(strict.recognizer, GesturePhase.BEGIN, 4)];
+    for (let i = 0; i < 20; i++)
+        claimed.push(send(strict.recognizer, GesturePhase.UPDATE, 4, 10, 4));
+    claimed.push(send(strict.recognizer, GesturePhase.END, 4));
+    assert.equal(strict.gestures.length, 0);
+    assert.ok(claimed.every(value => value === false));
+});
+
 test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({actionThreshold: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({fingerCount: 0}), TypeError);
