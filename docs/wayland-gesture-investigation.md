@@ -176,6 +176,12 @@ revisited; this dependency is documented here rather than hidden in code.
 - [x] **Horizontal workspace moves verified on hardware.** Journal at
       2026-11-26 23:27 shows left/right workspace moves, a no-op at the edge,
       and unchanged vertical minimize/restore at 23:28.
+- [x] **Disabled directions verified on hardware (#20).** With an action
+      disabled in Preferences, the maintainer confirmed on 2026-12-01 that
+      the direction is no longer claimed and GNOME's own behavior returns;
+      with actions enabled, the journal at 2026-12-01 19:11-19:12 shows
+      `workspace-right performed`, `minimize performed`, and
+      `restore performed`.
 
 ### Verification checklist (GNOME 51, Wayland)
 
