@@ -248,3 +248,14 @@ test('failed restore preserves history so the same window can be retried', () =>
     assert.equal(window.unminimizeCalls, 1);
     assert.equal(history.size, 0);
 });
+
+
+test('sticky windows on all workspaces are not moved', () => {
+    const {actions} = makeActions();
+    const window = movingWindow();
+    window.is_on_all_workspaces = () => true;
+
+    assert.equal(actions.moveFocusedToWorkspace(
+        Direction.RIGHT, {get_focus_window: () => window}, makeWorkspaceManager()), false);
+    assert.equal(window.workspace, undefined);
+});
