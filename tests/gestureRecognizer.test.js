@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import {runSafely} from '../cleanup.js';
 import {
     Direction,
     GesturePhase,
@@ -434,4 +435,41 @@ test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({allowedOrientations: ['diagonal']}), TypeError);
     assert.throws(() => new GestureRecognizer({allowedDirections: ['sideways']}), TypeError);
     assert.throws(() => new GestureRecognizer({allowedDirections: 'up'}), TypeError);
+});
+
+
+test('throwing action callback cannot leak a claimed gesture to GNOME', () => {
+    const errors = [];
+    const gestures = [];
+    const recognizer = new GestureRecognizer({
+        onGesture: gesture => runSafely(
+            () => { throw new Error('window action failed'); },
+            error => errors.push(error.message),
+        ),
+    });
+
+    const claimed = swipe(recognizer, {dy: -10});
+    assert.equal(errors.length, 1);
+    assert.deepEqual(errors, ['window action failed']);
+    assert.ok(claimed.slice(2).every(Boolean),
+        'events from classification through END remain claimed');
+
+    // The failed callback must not poison the recognizer's next stream.
+    recognizer.onGesture = gesture => gestures.push(gesture);
+    const next = swipe(recognizer, {dy: 10});
+    assert.ok(next.slice(2).every(Boolean));
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].direction, Direction.DOWN);
+});
+
+test('diagnostic failure cannot escape a throwing action callback', () => {
+    const recognizer = new GestureRecognizer({
+        onGesture: () => runSafely(
+            () => { throw new Error('action failed'); },
+            () => { throw new Error('logger failed'); },
+        ),
+    });
+
+    const claimed = swipe(recognizer, {dy: -10});
+    assert.ok(claimed.slice(2).every(Boolean));
 });
