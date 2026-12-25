@@ -4,15 +4,18 @@
 import {Direction} from './gestureRecognizer.js';
 
 export class WindowActions {
-    constructor({history, isEligible}) {
+    constructor({history, isEligible, isWorkspaceMoveEligible = isEligible}) {
         if (!history || typeof history.push !== 'function' ||
             typeof history.peek !== 'function' || typeof history.remove !== 'function')
             throw new TypeError('history must be a WindowHistory');
         if (typeof isEligible !== 'function')
             throw new TypeError('isEligible must be a function');
+        if (typeof isWorkspaceMoveEligible !== 'function')
+            throw new TypeError('isWorkspaceMoveEligible must be a function');
 
         this._history = history;
         this._isEligible = isEligible;
+        this._isWorkspaceMoveEligible = isWorkspaceMoveEligible;
     }
 
     minimizeFocused(display) {
@@ -35,7 +38,7 @@ export class WindowActions {
             return false;
 
         const window = display?.get_focus_window?.();
-        if (!window || !this._isEligible(window))
+        if (!window || !this._isWorkspaceMoveEligible(window))
             return false;
 
         try {
