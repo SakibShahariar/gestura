@@ -61,7 +61,7 @@ export default class GesturaPreferences extends ExtensionPreferences {
         page.add(behavior);
         behavior.add(this._switch(settings, 'focus-restored-window',
             'Focus restored windows',
-            'Off by default; leave focus handling to GNOME.'));
+            'Activate the restored window and switch workspaces when needed.'));
 
         const feedback = new Adw.PreferencesGroup({
             title: 'Feedback',
