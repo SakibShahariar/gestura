@@ -1,10 +1,4 @@
 // Keeps the minimized-window history in sync with Mutter.
-//
-// Mutter 51 has no global `window-minimized` signal, but Meta.Display emits
-// `window-created` and each Meta.Window emits `notify::minimized` and
-// `unmanaged`. The tracker combines those into a system-wide view.
-//
-// Shell specifics are injected so the state machine can be unit-tested.
 
 export class WindowTracker {
     constructor({display, history, isEligible = () => true}) {
@@ -29,45 +23,96 @@ export class WindowTracker {
         if (this._displayId !== null)
             return;
 
-        this._displayId = this._display.connect(
+        const displayId = this._display.connect(
             'window-created', this._onWindowCreated.bind(this));
-
-        // Windows opened before the extension was enabled still need tracking.
-        for (const window of this._display.list_all_windows())
-            this._track(window, true);
+        try {
+            const windows = this._display.list_all_windows();
+            for (const window of windows)
+                this._track(window, true);
+            this._displayId = displayId;
+        } catch (error) {
+            // Roll back every connection made during this startup attempt.
+            this._cleanupTrackedWindows();
+            try {
+                this._display.disconnect(displayId);
+            } catch {
+                // Preserve the original startup failure.
+            }
+            this._displayId = null;
+            throw error;
+        }
     }
 
     stop() {
         if (this._displayId !== null) {
-            this._display.disconnect(this._displayId);
+            const id = this._displayId;
             this._displayId = null;
+            try {
+                this._display.disconnect(id);
+            } catch {
+                // Continue cleaning up window handlers and history.
+            }
         }
+        this._cleanupTrackedWindows();
+    }
+
+    _cleanupTrackedWindows() {
         for (const [window, ids] of this._windows) {
-            window.disconnect(ids.minimizedId);
-            window.disconnect(ids.unmanagedId);
-            this._history.remove(window);
+            this._disconnectWindow(window, ids);
+            try {
+                this._history.remove(window);
+            } catch {
+                // One bad history entry must not block other cleanup.
+            }
         }
         this._windows.clear();
     }
 
     _onWindowCreated(display, window) {
-        this._track(window, false);
+        try {
+            this._track(window, false);
+        } catch (error) {
+            // A window-created callback must not break tracking of later
+            // windows. The failed window remains untracked.
+            console.error(`Gestura: could not track new window: ${error}`);
+        }
     }
 
     _track(window, seed) {
         if (!window || this._windows.has(window) || !this._isEligible(window))
             return;
 
-        const ids = {
-            minimizedId: window.connect(
-                'notify::minimized', this._onMinimizedChanged.bind(this, window)),
-            unmanagedId: window.connect(
-                'unmanaged', this._onUnmanaged.bind(this, window)),
-        };
-        this._windows.set(window, ids);
+        let minimizedId = null;
+        try {
+            minimizedId = window.connect(
+                'notify::minimized', this._onMinimizedChanged.bind(this, window));
+            const unmanagedId = window.connect(
+                'unmanaged', this._onUnmanaged.bind(this, window));
+            const ids = {minimizedId, unmanagedId};
+            this._windows.set(window, ids);
 
-        if (seed && this._isMinimized(window))
-            this._history.push(window);
+            if (seed && this._isMinimized(window))
+                this._history.push(window);
+        } catch (error) {
+            if (minimizedId !== null) {
+                try {
+                    window.disconnect(minimizedId);
+                } catch {
+                    // Preserve the original connection/seed failure.
+                }
+            }
+            throw error;
+        }
+    }
+
+    _disconnectWindow(window, ids) {
+        for (const id of [ids.minimizedId, ids.unmanagedId]) {
+            try {
+                window.disconnect(id);
+            } catch {
+                // Attempt the remaining disconnect even if one fails.
+            }
+        }
     }
 
     _onMinimizedChanged(window) {
@@ -81,10 +126,13 @@ export class WindowTracker {
         const ids = this._windows.get(window);
         if (!ids)
             return;
-        window.disconnect(ids.minimizedId);
-        window.disconnect(ids.unmanagedId);
         this._windows.delete(window);
-        this._history.remove(window);
+        this._disconnectWindow(window, ids);
+        try {
+            this._history.remove(window);
+        } catch {
+            // The window is already detached from the tracker.
+        }
     }
 
     _isMinimized(window) {
