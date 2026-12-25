@@ -48,6 +48,10 @@ export default class GesturaExtension extends Extension {
                 this._settings.get_int('diagonal-strictness')),
             allowedOrientations: this._allowedOrientations(),
             allowedDirections: this._allowedDirections(),
+            getGestureContext: () => ({
+                focusRestoredWindow: this._settings.get_boolean('focus-restored-window'),
+                showOsd: this._settings.get_boolean('show-osd'),
+            }),
             onGesture: ({direction, distance, time, configuration}) =>
                 this._onGesture(direction, distance, time, configuration),
         });
@@ -179,8 +183,9 @@ export default class GesturaExtension extends Extension {
             return;
         }
 
-        const focusWindow = action === 'restore' &&
-            this._settings.get_boolean('focus-restored-window')
+        const focusRestoredWindow = configuration?.context?.focusRestoredWindow ??
+            this._settings.get_boolean('focus-restored-window');
+        const focusWindow = action === 'restore' && focusRestoredWindow
             ? window => window.focus(global.get_current_time())
             : null;
 
@@ -201,7 +206,7 @@ export default class GesturaExtension extends Extension {
             `(distance=${distance.toFixed(1)}, time=${time})`);
 
         const feedback = feedbackFor(action, performed);
-        this._showFeedback(feedback);
+        this._showFeedback(feedback, configuration?.context?.showOsd);
     }
 
     _allowedOrientations() {
@@ -221,8 +226,9 @@ export default class GesturaExtension extends Extension {
         return directions;
     }
 
-    _showFeedback({iconName, label}) {
-        if (!this._settings.get_boolean('show-osd') || !Main.osdWindowManager)
+    _showFeedback({iconName, label}, enabled = null) {
+        const showOsd = enabled ?? this._settings.get_boolean('show-osd');
+        if (!showOsd || !Main.osdWindowManager)
             return;
 
         try {
