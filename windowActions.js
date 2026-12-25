@@ -39,6 +39,11 @@ export class WindowActions {
             return false;
 
         try {
+            // Sticky windows are present on every workspace; moving them to
+            // one adjacent workspace would be ineffective or misleading.
+            if (window.is_on_all_workspaces?.() === true)
+                return false;
+
             const count = workspaceManager?.get_n_workspaces?.() ?? 0;
             const current = workspaceManager?.get_active_workspace_index?.() ?? -1;
             if (!Number.isInteger(count) || count < 1 ||
