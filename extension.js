@@ -7,7 +7,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {actionForDirection} from './actionDispatch.js';
-import {runCleanupSteps} from './cleanup.js';
+import {runCleanupSteps, runSetupTransaction} from './cleanup.js';
 import {feedbackFor} from './actionFeedback.js';
 import {
     Direction,
@@ -27,61 +27,75 @@ const ELIGIBLE_TYPES = [
 
 export default class GesturaExtension extends Extension {
     enable() {
-        this._settings = this.getSettings();
+        this._settings = null;
+        this._history = null;
+        this._actions = null;
+        this._tracker = null;
+        this._recognizer = null;
         this._gestureOwned = false;
+        this._eventId = null;
+        this._settingsId = null;
+        this._strictnessId = null;
+        this._workspaceMoveId = null;
+        this._minimizeId = null;
+        this._restoreId = null;
 
-        this._history = new WindowHistory({
-            isStale: window => this._isStale(window),
-        });
-        this._actions = new WindowActions({
-            history: this._history,
-            isEligible: window => this._isEligible(window),
-        });
-        this._tracker = new WindowTracker({
-            display: global.display,
-            history: this._history,
-            isEligible: window => this._isEligible(window),
-        });
-        this._tracker.start();
-        this._recognizer = new GestureRecognizer({
-            actionThreshold: this._settings.get_int('action-threshold'),
-            diagonalRatio: ratioForStrictness(
-                this._settings.get_int('diagonal-strictness')),
-            allowedOrientations: this._allowedOrientations(),
-            allowedDirections: this._allowedDirections(),
-            getGestureContext: () => ({
-                focusRestoredWindow: this._settings.get_boolean('focus-restored-window'),
-                showOsd: this._settings.get_boolean('show-osd'),
-            }),
-            onGesture: ({direction, distance, time, configuration}) =>
-                this._onGesture(direction, distance, time, configuration),
-        });
-
-        this._settingsId = this._settings.connect('changed::action-threshold', () => {
-            this._recognizer.actionThreshold =
-                this._settings.get_int('action-threshold');
-        });
-        this._strictnessId = this._settings.connect('changed::diagonal-strictness', () => {
-            this._recognizer.diagonalRatio = ratioForStrictness(
-                this._settings.get_int('diagonal-strictness'));
-        });
-        this._workspaceMoveId = this._settings.connect('changed::enable-workspace-move', () => {
-            this._recognizer.allowedOrientations = this._allowedOrientations();
-            this._recognizer.allowedDirections = this._allowedDirections();
-        });
-        this._minimizeId = this._settings.connect('changed::enable-minimize', () => {
-            this._recognizer.allowedDirections = this._allowedDirections();
-        });
-        this._restoreId = this._settings.connect('changed::enable-restore', () => {
-            this._recognizer.allowedDirections = this._allowedDirections();
-        });
-
-        // Capture phase runs before GNOME Shell's own swipe trackers, which
-        // listen on the stage's bubble-phase `'event::touchpad'` signal.
-        this._eventId = global.stage.connect(
-            'captured-event::touchpad', this._onTouchpadEvent.bind(this));
+        runSetupTransaction(() => {
+            this._settings = this.getSettings();
+            this._gestureOwned = false;
+    
+            this._history = new WindowHistory({
+                isStale: window => this._isStale(window),
+            });
+            this._actions = new WindowActions({
+                history: this._history,
+                isEligible: window => this._isEligible(window),
+            });
+            this._tracker = new WindowTracker({
+                display: global.display,
+                history: this._history,
+                isEligible: window => this._isEligible(window),
+            });
+            this._tracker.start();
+            this._recognizer = new GestureRecognizer({
+                actionThreshold: this._settings.get_int('action-threshold'),
+                diagonalRatio: ratioForStrictness(
+                    this._settings.get_int('diagonal-strictness')),
+                allowedOrientations: this._allowedOrientations(),
+                allowedDirections: this._allowedDirections(),
+                getGestureContext: () => ({
+                    focusRestoredWindow: this._settings.get_boolean('focus-restored-window'),
+                    showOsd: this._settings.get_boolean('show-osd'),
+                }),
+                onGesture: ({direction, distance, time, configuration}) =>
+                    this._onGesture(direction, distance, time, configuration),
+            });
+    
+            this._settingsId = this._settings.connect('changed::action-threshold', () => {
+                this._recognizer.actionThreshold =
+                    this._settings.get_int('action-threshold');
+            });
+            this._strictnessId = this._settings.connect('changed::diagonal-strictness', () => {
+                this._recognizer.diagonalRatio = ratioForStrictness(
+                    this._settings.get_int('diagonal-strictness'));
+            });
+            this._workspaceMoveId = this._settings.connect('changed::enable-workspace-move', () => {
+                this._recognizer.allowedOrientations = this._allowedOrientations();
+                this._recognizer.allowedDirections = this._allowedDirections();
+            });
+            this._minimizeId = this._settings.connect('changed::enable-minimize', () => {
+                this._recognizer.allowedDirections = this._allowedDirections();
+            });
+            this._restoreId = this._settings.connect('changed::enable-restore', () => {
+                this._recognizer.allowedDirections = this._allowedDirections();
+            });
+    
+            // Capture phase runs before GNOME Shell's own swipe trackers, which
+            // listen on the stage's bubble-phase `'event::touchpad'` signal.
+            this._eventId = global.stage.connect(
+                'captured-event::touchpad', this._onTouchpadEvent.bind(this));
+        }, () => this.disable());
     }
-
     disable() {
         const settings = this._settings;
         const steps = [];
