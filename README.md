@@ -12,8 +12,9 @@ permissions.
 | Four-finger swipe up | Restore the most recently minimized window |
 | Four-finger swipe left/right | Move the focused window between workspaces (opt-in) |
 
-The restore stack is LIFO and includes windows minimized by any method. Other
-gestures are left to GNOME.
+The restore stack is LIFO and tracks eligible, minimizable normal/dialog windows
+regardless of how they were minimized. It retains the newest 32 entries; older
+entries are dropped. Other gestures are left to GNOME.
 
 ## Requirements
 
