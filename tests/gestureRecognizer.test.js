@@ -478,3 +478,12 @@ test('diagnostic failure cannot escape a throwing action callback', () => {
     const claimed = swipe(recognizer, {dy: -10});
     assert.ok(claimed.slice(2).every(Boolean));
 });
+
+test('non-update phases ignore malformed motion deltas', () => {
+    const {recognizer} = makeRecognizer();
+    const malformed = Symbol('unused');
+
+    assert.doesNotThrow(() => send(recognizer, GesturePhase.BEGIN, 4, malformed, malformed));
+    assert.doesNotThrow(() => send(recognizer, GesturePhase.END, 4, malformed, malformed));
+    assert.doesNotThrow(() => send(recognizer, GesturePhase.CANCEL, 4, malformed, malformed));
+});
