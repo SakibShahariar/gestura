@@ -83,20 +83,27 @@ export class WindowTracker {
             return;
 
         let minimizedId = null;
+        let unmanagedId = null;
+        let tracked = false;
         try {
             minimizedId = window.connect(
                 'notify::minimized', this._onMinimizedChanged.bind(this, window));
-            const unmanagedId = window.connect(
+            unmanagedId = window.connect(
                 'unmanaged', this._onUnmanaged.bind(this, window));
             const ids = {minimizedId, unmanagedId};
             this._windows.set(window, ids);
+            tracked = true;
 
             if (seed && this._isMinimized(window))
                 this._history.push(window);
         } catch (error) {
-            if (minimizedId !== null) {
+            if (tracked)
+                this._windows.delete(window);
+            for (const id of [minimizedId, unmanagedId]) {
+                if (id === null)
+                    continue;
                 try {
-                    window.disconnect(minimizedId);
+                    window.disconnect(id);
                 } catch {
                     // Preserve the original connection/seed failure.
                 }
