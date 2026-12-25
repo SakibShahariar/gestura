@@ -52,6 +52,7 @@ export class GestureRecognizer {
         diagonalRatio = 2,
         allowedOrientations = ['vertical'],
         allowedDirections = Object.values(Direction),
+        getGestureContext = () => ({}),
         onGesture = () => {},
     } = {}) {
         if (!Number.isInteger(fingerCount) || fingerCount < 1)
@@ -67,6 +68,8 @@ export class GestureRecognizer {
         if (!Array.isArray(allowedDirections) ||
             allowedDirections.some(d => !Object.values(Direction).includes(d)))
             throw new TypeError('allowedDirections must contain only Direction values');
+        if (typeof getGestureContext !== 'function')
+            throw new TypeError('getGestureContext must be a function');
         if (typeof onGesture !== 'function')
             throw new TypeError('onGesture must be a function');
 
@@ -79,6 +82,7 @@ export class GestureRecognizer {
         this.diagonalRatio = diagonalRatio;
         this.allowedOrientations = [...allowedOrientations];
         this.allowedDirections = [...allowedDirections];
+        this.getGestureContext = getGestureContext;
         this.onGesture = onGesture;
 
         this.reset();
@@ -126,6 +130,7 @@ export class GestureRecognizer {
                 diagonalRatio: this.diagonalRatio,
                 allowedOrientations: [...this.allowedOrientations],
                 allowedDirections: [...this.allowedDirections],
+                context: this.getGestureContext(),
             };
             this._state = State.PENDING;
             return false;
@@ -259,6 +264,7 @@ export class GestureRecognizer {
                     diagonalRatio: config.diagonalRatio,
                     allowedOrientations: [...config.allowedOrientations],
                     allowedDirections: [...config.allowedDirections],
+                    context: config.context,
                 },
             });
         }
