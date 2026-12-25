@@ -93,6 +93,7 @@ export class GestureRecognizer {
         this._direction = null;
         this._fired = false;
         this._claimed = false;
+        this._gestureConfig = null;
     }
 
     /**
