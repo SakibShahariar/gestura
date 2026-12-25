@@ -117,6 +117,15 @@ export class GestureRecognizer {
                 this._state = State.IGNORED;
                 return false;
             }
+            // Freeze recognition preferences for this gesture. GSettings
+            // callbacks may update the public fields while it is in flight;
+            // those changes apply only when the next BEGIN arrives.
+            this._gestureConfig = {
+                actionThreshold: this.actionThreshold,
+                diagonalRatio: this.diagonalRatio,
+                allowedOrientations: [...this.allowedOrientations],
+                allowedDirections: [...this.allowedDirections],
+            };
             this._state = State.PENDING;
             return false;
         }
@@ -186,20 +195,21 @@ export class GestureRecognizer {
 
             const absX = Math.abs(this._cumulativeX);
             const absY = Math.abs(this._cumulativeY);
-            const vertical = absY >= this.diagonalRatio * absX;
-            const horizontal = absX >= this.diagonalRatio * absY;
+            const config = this._gestureConfig ?? this;
+            const vertical = absY >= config.diagonalRatio * absX;
+            const horizontal = absX >= config.diagonalRatio * absY;
 
             let orientation = null;
             let direction = null;
-            if (vertical && this.allowedOrientations.includes('vertical')) {
+            if (vertical && config.allowedOrientations.includes('vertical')) {
                 orientation = 'vertical';
                 direction = this._cumulativeY < 0 ? Direction.UP : Direction.DOWN;
-            } else if (horizontal && this.allowedOrientations.includes('horizontal')) {
+            } else if (horizontal && config.allowedOrientations.includes('horizontal')) {
                 orientation = 'horizontal';
                 direction = this._cumulativeX < 0 ? Direction.LEFT : Direction.RIGHT;
             }
 
-            if (!orientation || !this.allowedDirections.includes(direction)) {
+            if (!orientation || !config.allowedDirections.includes(direction)) {
                 // Diagonal, an orientation we do not handle, or a direction
                 // whose action is disabled in preferences: leave it to GNOME.
                 // Nothing has been claimed yet, so GNOME's own trackers can
@@ -235,13 +245,20 @@ export class GestureRecognizer {
             ? -this._distance
             : this._distance;
 
-        if (travelled >= this.actionThreshold) {
+        const config = this._gestureConfig ?? this;
+        if (travelled >= config.actionThreshold) {
             this._fired = true;
             this.onGesture({
                 direction: this._direction,
                 orientation: this._orientation,
                 distance: travelled,
                 time,
+                configuration: {
+                    actionThreshold: config.actionThreshold,
+                    diagonalRatio: config.diagonalRatio,
+                    allowedOrientations: [...config.allowedOrientations],
+                    allowedDirections: [...config.allowedDirections],
+                },
             });
         }
     }
