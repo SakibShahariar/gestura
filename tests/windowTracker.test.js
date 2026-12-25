@@ -179,6 +179,71 @@ test('stop disconnects all handlers', () => {
     assert.equal(history.size, 0);
 });
 
+test('startup rolls back display and window handlers when enumeration fails', () => {
+    const first = new MockWindow();
+    const {display, tracker, history} = makeTracker({windows: [first]});
+    const originalList = display.list_all_windows.bind(display);
+    display.list_all_windows = () => { throw new Error('enumeration failed'); };
+
+    assert.throws(() => tracker.start(), /enumeration failed/);
+    assert.equal(display._handlers.size, 0);
+    assert.equal(first._handlers.size, 0);
+    assert.equal(history.size, 0);
+
+    display.list_all_windows = originalList;
+    tracker.start();
+    assert.equal(display._handlers.size, 1);
+    assert.equal(first._handlers.size, 2);
+    tracker.stop();
+});
+
+test('partial window signal connection is rolled back and startup can retry', () => {
+    const window = new MockWindow();
+    const originalConnect = window.connect.bind(window);
+    let fail = true;
+    window.connect = (signal, handler) => {
+        if (signal === 'unmanaged' && fail)
+            throw new Error('connect failed');
+        return originalConnect(signal, handler);
+    };
+    const {tracker, display} = makeTracker({windows: [window]});
+
+    assert.throws(() => tracker.start(), /connect failed/);
+    assert.equal(window._handlers.size, 0);
+    assert.equal(display._handlers.size, 0);
+
+    fail = false;
+    tracker.start();
+    assert.equal(window._handlers.size, 2);
+    tracker.stop();
+});
+
+test('stop continues cleanup when one disconnect throws', () => {
+    const first = new MockWindow();
+    const second = new MockWindow();
+    const {tracker, display, history} = makeTracker({windows: [first, second]});
+    tracker.start();
+    first.minimize();
+    second.minimize();
+
+    const originalDisconnect = first.disconnect.bind(first);
+    first.disconnect = id => {
+        originalDisconnect(id);
+        throw new Error('disconnect failed');
+    };
+    const originalDisplayDisconnect = display.disconnect.bind(display);
+    display.disconnect = id => {
+        originalDisplayDisconnect(id);
+        throw new Error('display disconnect failed');
+    };
+
+    assert.doesNotThrow(() => tracker.stop());
+    assert.equal(display._handlers.size, 0);
+    assert.equal(first._handlers.size, 0);
+    assert.equal(second._handlers.size, 0);
+    assert.equal(history.size, 0);
+});
+
 test('inputs are validated', () => {
     const history = new WindowHistory();
     const display = new MockDisplay();
