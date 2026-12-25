@@ -25,26 +25,32 @@ export class WindowHistory {
         if (!window || this.isStale(window))
             return false;
 
-        this._windows = this._windows.filter(entry => entry !== window);
-        this._windows.unshift(window);
+        const index = this._windows.indexOf(window);
+        if (index !== -1)
+            this._windows.splice(index, 1);
+
+        this._windows.push(window);
         if (this._windows.length > this.limit)
-            this._windows.length = this.limit;
+            this._windows.shift();
         return true;
     }
 
     remove(window) {
-        const before = this._windows.length;
-        this._windows = this._windows.filter(entry => entry !== window);
-        return this._windows.length !== before;
+        const index = this._windows.indexOf(window);
+        if (index === -1)
+            return false;
+
+        this._windows.splice(index, 1);
+        return true;
     }
 
     /** Return the newest valid entry without consuming it. */
     peek() {
         while (this._windows.length > 0) {
-            const window = this._windows[0];
+            const window = this._windows[this._windows.length - 1];
             if (!this.isStale(window))
                 return window;
-            this._windows.shift();
+            this._windows.pop();
         }
         return null;
     }
@@ -54,7 +60,6 @@ export class WindowHistory {
         const window = this.peek();
         if (!window)
             return null;
-        this._windows.shift();
-        return window;
+        return this._windows.pop();
     }
 }
