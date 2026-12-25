@@ -117,9 +117,6 @@ export class GestureRecognizer {
         if (!VALID_PHASES.has(phase))
             return false;
 
-        const deltaX = this._finite(dx);
-        const deltaY = this._finite(dy);
-
         if (phase === GesturePhase.BEGIN) {
             this.reset();
             if (fingerCount !== this.fingerCount) {
@@ -173,7 +170,7 @@ export class GestureRecognizer {
         }
 
         if (phase === GesturePhase.UPDATE)
-            return this._handleUpdate(deltaX, deltaY, time);
+            return this._handleUpdate(this._finite(dx), this._finite(dy), time);
 
         if (phase === GesturePhase.END) {
             if (this._state !== State.HANDLING) {
