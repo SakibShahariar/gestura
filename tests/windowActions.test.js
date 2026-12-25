@@ -83,6 +83,16 @@ test('restores the newest window once', () => {
     assert.equal(actions.restoreLast(), true);
     assert.equal(first.unminimizeCalls, 1);
     assert.equal(actions.restoreLast(), false);
+    assert.equal(history.peek(), window);
+    assert.equal(history.size, 1);
+
+    window.unminimize = () => {
+        window.unminimizeCalls++;
+        window.minimized = false;
+    };
+    assert.equal(actions.restoreLast(), true);
+    assert.equal(window.unminimizeCalls, 1);
+    assert.equal(history.size, 0);
 });
 
 test('optionally focuses the restored window', () => {
@@ -166,6 +176,45 @@ test('moves the focused window to the left workspace', () => {
     assert.equal(window.workspace.index, 1);
 });
 
+test('invalid workspace directions are rejected without moving the window', () => {
+    const {actions} = makeActions();
+    const window = movingWindow();
+    const display = {get_focus_window: () => window};
+    const manager = makeWorkspaceManager();
+
+    for (const direction of [undefined, null, 'up', 'sideways', 0])
+        assert.equal(actions.moveFocusedToWorkspace(direction, display, manager), false);
+    assert.equal(window.workspace, undefined);
+});
+
+test('workspace manager boundary values are validated', () => {
+    const {actions} = makeActions();
+    const window = movingWindow();
+    const display = {get_focus_window: () => window};
+
+    for (const manager of [
+        makeWorkspaceManager({count: 0, current: 0}),
+        makeWorkspaceManager({count: 1, current: 0}),
+        makeWorkspaceManager({count: 3, current: -1}),
+        makeWorkspaceManager({count: 3, current: 3}),
+        {get_n_workspaces: () => NaN, get_active_workspace_index: () => 0},
+    ]) {
+        assert.equal(actions.moveFocusedToWorkspace(Direction.RIGHT, display, manager), false);
+    }
+    assert.equal(window.workspace, undefined);
+});
+
+test('workspace disappearing before lookup is a harmless no-op', () => {
+    const {actions} = makeActions();
+    const window = movingWindow();
+    const manager = makeWorkspaceManager();
+    manager.get_workspace_by_index = () => null;
+
+    assert.equal(actions.moveFocusedToWorkspace(
+        Direction.RIGHT, {get_focus_window: () => window}, manager), false);
+    assert.equal(window.workspace, undefined);
+});
+
 test('workspace edges are harmless no-ops', () => {
     const {actions} = makeActions();
     const window = movingWindow();
@@ -189,7 +238,7 @@ test('no focus or ineligible window cannot be moved', () => {
         makeWorkspaceManager()), false);
 });
 
-test('unminimize errors are swallowed', () => {
+test('failed restore preserves history so the same window can be retried', () => {
     const {actions, history} = makeActions();
     const window = makeWindow();
     window.unminimize = () => {
