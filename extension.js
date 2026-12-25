@@ -117,6 +117,10 @@ export default class GesturaExtension extends Extension {
         if (!phase)
             return this._gestureOwned ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
 
+        // A fresh BEGIN supersedes any incomplete prior stream.
+        if (phase === GesturePhase.BEGIN)
+            this._gestureOwned = false;
+
         // Do not start claiming gestures in overview, lock-screen or modal
         // modes. If Gestura already claimed this stream, however, retain
         // ownership through END/CANCEL even if Shell changes action mode.
