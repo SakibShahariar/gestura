@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {runCleanupSteps} from '../cleanup.js';
+import {runCleanupSteps, runSetupTransaction} from '../cleanup.js';
 
 test('cleanup continues after a step throws', () => {
     const completed = [];
@@ -24,4 +24,23 @@ test('diagnostic callback failures do not interrupt cleanup', () => {
     ], () => { throw new Error('logger failed'); });
 
     assert.deepEqual(completed, ['last']);
+});
+
+test('setup failure triggers rollback and preserves the original error', () => {
+    const original = new Error('signal connection failed');
+    let rolledBack = false;
+
+    assert.throws(() => runSetupTransaction(
+        () => { throw original; },
+        () => { rolledBack = true; },
+    ), error => error === original);
+    assert.equal(rolledBack, true);
+});
+
+test('rollback failure does not mask the setup failure', () => {
+    const original = new Error('setup failed');
+    assert.throws(() => runSetupTransaction(
+        () => { throw original; },
+        () => { throw new Error('rollback failed'); },
+    ), error => error === original);
 });
