@@ -215,7 +215,7 @@ export default class GesturaExtension extends Extension {
         const focusRestoredWindow = configuration?.context?.focusRestoredWindow ??
             this._settings.get_boolean('focus-restored-window');
         const focusWindow = action === 'restore' && focusRestoredWindow
-            ? window => window.focus(global.get_current_time())
+            ? window => window.activate(global.get_current_time())
             : null;
 
         let performed;
