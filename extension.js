@@ -86,9 +86,10 @@ export default class GesturaExtension extends Extension {
         const settings = this._settings;
         const steps = [];
 
-        if (this._eventId)
-            steps.push(['stage event handler', () => global.stage.disconnect(this._eventId)]);
+        const stageId = this._eventId;
         this._eventId = null;
+        if (stageId)
+            steps.push(['stage event handler', () => global.stage.disconnect(stageId)]);
 
         for (const [property, label] of [
             ['_settingsId', 'action-threshold settings handler'],
