@@ -43,7 +43,7 @@ export default class GesturaExtension extends Extension {
         runSetupTransaction(() => {
             this._settings = this.getSettings();
             this._gestureOwned = false;
-    
+
             this._history = new WindowHistory({
                 isStale: window => this._isStale(window),
             });
@@ -70,7 +70,7 @@ export default class GesturaExtension extends Extension {
                 onGesture: ({direction, distance, time, configuration}) =>
                     this._onGesture(direction, distance, time, configuration),
             });
-    
+
             this._settingsId = this._settings.connect('changed::action-threshold', () => {
                 this._recognizer.actionThreshold =
                     this._settings.get_int('action-threshold');
@@ -89,13 +89,14 @@ export default class GesturaExtension extends Extension {
             this._restoreId = this._settings.connect('changed::enable-restore', () => {
                 this._recognizer.allowedDirections = this._allowedDirections();
             });
-    
+
             // Capture phase runs before GNOME Shell's own swipe trackers, which
             // listen on the stage's bubble-phase `'event::touchpad'` signal.
             this._eventId = global.stage.connect(
                 'captured-event::touchpad', this._onTouchpadEvent.bind(this));
         }, () => this.disable());
     }
+
     disable() {
         const settings = this._settings;
         const steps = [];
