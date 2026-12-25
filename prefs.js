@@ -16,7 +16,7 @@ export default class GesturaPreferences extends ExtensionPreferences {
 
         const gestures = new Adw.PreferencesGroup({
             title: 'Gestures',
-            description: 'Four-finger vertical swipes. Nothing is claimed in overview or other input modes.',
+            description: 'Four-finger vertical swipes, with optional horizontal workspace moves. Gestura leaves overview and other input modes to GNOME.',
         });
         page.add(gestures);
         gestures.add(this._switch(settings, 'enable-minimize',
