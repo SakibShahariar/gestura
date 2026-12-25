@@ -218,10 +218,12 @@ test('reset discards an in-progress gesture', () => {
     assert.equal(gestures.length, 0);
 });
 
-test('non-finite deltas are treated as zero', () => {
+test('non-finite and unconvertible deltas are treated as zero', () => {
     const {recognizer, gestures} = makeRecognizer();
     send(recognizer, GesturePhase.BEGIN, 4);
-    send(recognizer, GesturePhase.UPDATE, 4, Number.NaN, Number.POSITIVE_INFINITY);
+    assert.doesNotThrow(() => send(
+        recognizer, GesturePhase.UPDATE, 4, Number.NaN, Number.POSITIVE_INFINITY));
+    assert.doesNotThrow(() => send(recognizer, GesturePhase.UPDATE, 4, Symbol('bad'), 0));
     send(recognizer, GesturePhase.END, 4);
 
     assert.equal(gestures.length, 0);
@@ -428,6 +430,9 @@ test('gesture context is snapshotted at BEGIN', () => {
 
 test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({actionThreshold: 0}), TypeError);
+    assert.throws(() => new GestureRecognizer({classifyThreshold: 0}), TypeError);
+    assert.throws(() => new GestureRecognizer({classifyThreshold: -1}), TypeError);
+    assert.throws(() => new GestureRecognizer({classifyThreshold: Number.NaN}), TypeError);
     assert.throws(() => new GestureRecognizer({fingerCount: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({diagonalRatio: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({onGesture: null}), TypeError);
