@@ -49,12 +49,13 @@ export default class GesturaExtension extends Extension {
             });
             this._actions = new WindowActions({
                 history: this._history,
-                isEligible: window => this._isEligible(window),
+                isEligible: window => this._isMinimizable(window),
+                isWorkspaceMoveEligible: window => this._isSupportedWindow(window),
             });
             this._tracker = new WindowTracker({
                 display: global.display,
                 history: this._history,
-                isEligible: window => this._isEligible(window),
+                isEligible: window => this._isMinimizable(window),
             });
             this._tracker.start();
             this._recognizer = new GestureRecognizer({
@@ -267,13 +268,19 @@ export default class GesturaExtension extends Extension {
         }
     }
 
-    _isEligible(window) {
+    _isSupportedWindow(window) {
         try {
-            if (window.is_destroyed?.())
+            if (!window || window.is_destroyed?.())
                 return false;
-            if (!ELIGIBLE_TYPES.includes(window.get_window_type()))
-                return false;
-            return window.can_minimize() === true;
+            return ELIGIBLE_TYPES.includes(window.get_window_type());
+        } catch {
+            return false;
+        }
+    }
+
+    _isMinimizable(window) {
+        try {
+            return this._isSupportedWindow(window) && window.can_minimize() === true;
         } catch {
             return false;
         }
