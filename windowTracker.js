@@ -17,6 +17,13 @@ export class WindowTracker {
         this._isEligible = isEligible;
         this._windows = new Map();
         this._displayId = null;
+
+        // GObject signal emitters pass themselves as the first callback
+        // argument. Bind once per tracker instead of allocating closures for
+        // every window we track.
+        this._onWindowCreated = this._onWindowCreated.bind(this);
+        this._onMinimizedChanged = this._onMinimizedChanged.bind(this);
+        this._onUnmanaged = this._onUnmanaged.bind(this);
     }
 
     start() {
@@ -24,7 +31,7 @@ export class WindowTracker {
             return;
 
         const displayId = this._display.connect(
-            'window-created', this._onWindowCreated.bind(this));
+            'window-created', this._onWindowCreated);
         try {
             const windows = this._display.list_all_windows();
             for (const window of windows)
@@ -87,9 +94,9 @@ export class WindowTracker {
         let tracked = false;
         try {
             minimizedId = window.connect(
-                'notify::minimized', this._onMinimizedChanged.bind(this, window));
+                'notify::minimized', this._onMinimizedChanged);
             unmanagedId = window.connect(
-                'unmanaged', this._onUnmanaged.bind(this, window));
+                'unmanaged', this._onUnmanaged);
             const ids = {minimizedId, unmanagedId};
             this._windows.set(window, ids);
             tracked = true;
