@@ -24,7 +24,7 @@ export default class GesturaPreferences extends ExtensionPreferences {
             'Minimizes the focused normal or dialog window.'));
         gestures.add(this._switch(settings, 'enable-restore',
             'Restore on swipe up',
-            'Restores the most recently minimized window, however it was minimized.'));
+            'Restores the newest eligible normal/dialog window, regardless of minimization method. Keeps 32 entries.'));
         gestures.add(this._switch(settings, 'enable-workspace-move',
             'Move window on horizontal swipe',
             'Off by default; replaces GNOME’s four-finger horizontal workspace switching.'));
