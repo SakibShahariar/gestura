@@ -143,7 +143,10 @@ export class GestureRecognizer {
             // Before classification, leave the gesture to Mutter. After
             // claiming it, consume the tail so ownership cannot leak midway.
             if (this._claimed) {
-                this._state = State.DRAINING;
+                if (phase === GesturePhase.END || phase === GesturePhase.CANCEL)
+                    this.reset();
+                else
+                    this._state = State.DRAINING;
                 return true;
             }
             this._state = State.IGNORED;
