@@ -5,7 +5,8 @@ import {Direction} from './gestureRecognizer.js';
 
 export class WindowActions {
     constructor({history, isEligible}) {
-        if (!history || typeof history.push !== 'function')
+        if (!history || typeof history.push !== 'function' ||
+            typeof history.peek !== 'function' || typeof history.remove !== 'function')
             throw new TypeError('history must be a WindowHistory');
         if (typeof isEligible !== 'function')
             throw new TypeError('isEligible must be a function');
@@ -14,7 +15,6 @@ export class WindowActions {
         this._isEligible = isEligible;
     }
 
-    /** Minimize the focused window, if it is suitable. Returns success. */
     minimizeFocused(display) {
         const window = display?.get_focus_window?.();
         if (!window || !this._isEligible(window))
@@ -24,18 +24,16 @@ export class WindowActions {
             if (window.can_minimize?.() === false)
                 return false;
             window.minimize();
-            // WindowTracker observes notify::minimized and owns the history.
             return true;
         } catch {
             return false;
         }
     }
 
-    /**
-     * Move the focused window to the adjacent workspace. No wrap-around and
-     * no workspace creation at the edges: those are harmless no-ops.
-     */
     moveFocusedToWorkspace(direction, display, workspaceManager) {
+        if (direction !== Direction.LEFT && direction !== Direction.RIGHT)
+            return false;
+
         const window = display?.get_focus_window?.();
         if (!window || !this._isEligible(window))
             return false;
@@ -43,8 +41,12 @@ export class WindowActions {
         try {
             const count = workspaceManager?.get_n_workspaces?.() ?? 0;
             const current = workspaceManager?.get_active_workspace_index?.() ?? -1;
+            if (!Number.isInteger(count) || count < 1 ||
+                !Number.isInteger(current) || current < 0 || current >= count)
+                return false;
+
             const target = current + (direction === Direction.LEFT ? -1 : 1);
-            if (current < 0 || target < 0 || target >= count)
+            if (target < 0 || target >= count)
                 return false;
 
             const workspace = workspaceManager.get_workspace_by_index(target);
@@ -58,13 +60,9 @@ export class WindowActions {
         }
     }
 
-    /**
-     * Restore the most recently minimized window. Returns success.
-     * `focusWindow`, when provided, is called with the restored window after
-     * unminimizing; failures there never invalidate the restore itself.
-     */
+    /** Restore the newest window; failed unminimize attempts remain retryable. */
     restoreLast({focusWindow = null} = {}) {
-        const window = this._history.pop();
+        const window = this._history.peek();
         if (!window)
             return false;
 
@@ -73,6 +71,10 @@ export class WindowActions {
         } catch {
             return false;
         }
+
+        // The tracker may already have removed it synchronously on the
+        // notify::minimized signal. remove() is intentionally idempotent.
+        this._history.remove(window);
 
         if (focusWindow) {
             try {
