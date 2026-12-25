@@ -34,6 +34,7 @@ const State = Object.freeze({
     PENDING: 'pending',
     HANDLING: 'handling',
     IGNORED: 'ignored',
+    DRAINING: 'draining',
 });
 
 /**
@@ -126,14 +127,27 @@ export class GestureRecognizer {
             return false;
         }
 
+        if (this._state === State.DRAINING) {
+            // Once claimed, retain ownership of the remaining event stream
+            // until its terminal event. Mutter may continue emitting UPDATEs
+            // after the finger count changes.
+            if (phase === GesturePhase.END || phase === GesturePhase.CANCEL)
+                this.reset();
+            return true;
+        }
+
         if (this._state === State.IDLE)
             return false;
 
         if (fingerCount !== this.fingerCount) {
-            // A finger was added or lifted mid-gesture: it is no longer ours.
-            const claimed = this._claimed;
-            this.reset();
-            return claimed;
+            // Before classification, leave the gesture to Mutter. After
+            // claiming it, consume the tail so ownership cannot leak midway.
+            if (this._claimed) {
+                this._state = State.DRAINING;
+                return true;
+            }
+            this._state = State.IGNORED;
+            return false;
         }
 
         if (phase === GesturePhase.UPDATE)
