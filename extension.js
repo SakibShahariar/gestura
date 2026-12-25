@@ -7,6 +7,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {actionForDirection} from './actionDispatch.js';
+import {runCleanupSteps} from './cleanup.js';
 import {feedbackFor} from './actionFeedback.js';
 import {
     Direction,
@@ -82,32 +83,39 @@ export default class GesturaExtension extends Extension {
     }
 
     disable() {
+        const settings = this._settings;
+        const steps = [];
+
         if (this._eventId)
-            global.stage.disconnect(this._eventId);
+            steps.push(['stage event handler', () => global.stage.disconnect(this._eventId)]);
         this._eventId = null;
 
-        if (this._settingsId)
-            this._settings.disconnect(this._settingsId);
-        this._settingsId = null;
-        if (this._strictnessId)
-            this._settings.disconnect(this._strictnessId);
-        this._strictnessId = null;
-        if (this._workspaceMoveId)
-            this._settings.disconnect(this._workspaceMoveId);
-        this._workspaceMoveId = null;
-        if (this._minimizeId)
-            this._settings.disconnect(this._minimizeId);
-        this._minimizeId = null;
-        if (this._restoreId)
-            this._settings.disconnect(this._restoreId);
-        this._restoreId = null;
+        for (const [property, label] of [
+            ['_settingsId', 'action-threshold settings handler'],
+            ['_strictnessId', 'strictness settings handler'],
+            ['_workspaceMoveId', 'workspace-move settings handler'],
+            ['_minimizeId', 'minimize settings handler'],
+            ['_restoreId', 'restore settings handler'],
+        ]) {
+            const id = this[property];
+            this[property] = null;
+            if (id && settings)
+                steps.push([label, () => settings.disconnect(id)]);
+        }
 
-        this._recognizer?.reset();
-        this._recognizer = null;
+        steps.push(
+            ['gesture recognizer', () => this._recognizer?.reset()],
+            ['window tracker', () => this._tracker?.stop()],
+            ['window history', () => this._history?.reset()],
+        );
+
+        runCleanupSteps(steps, (label, error) => {
+            console.error(`Gestura: cleanup failed for ${label}: ${error}`);
+        });
+
         this._gestureOwned = false;
-        this._tracker?.stop();
+        this._recognizer = null;
         this._tracker = null;
-        this._history?.reset();
         this._history = null;
         this._actions = null;
         this._settings = null;
