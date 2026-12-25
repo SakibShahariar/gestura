@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_FILES = (
     "metadata.json",
     "extension.js",
+    "cleanup.js",
     "actionDispatch.js",
     "actionFeedback.js",
     "prefs.js",
