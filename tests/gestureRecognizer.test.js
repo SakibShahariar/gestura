@@ -351,6 +351,56 @@ test('allowedDirections can be updated live between gestures', () => {
     assert.equal(gestures[0].direction, Direction.UP);
 });
 
+test('preference changes during a gesture apply only to the next gesture', () => {
+    const {recognizer, gestures} = makeRecognizer({
+        actionThreshold: 100,
+        allowedDirections: [Direction.UP],
+    });
+
+    send(recognizer, GesturePhase.BEGIN, 4);
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -60);
+
+    // Simulate live GSettings notifications while this gesture is pending.
+    recognizer.actionThreshold = 50;
+    recognizer.allowedDirections = [Direction.DOWN];
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -40);
+
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].direction, Direction.UP);
+    assert.equal(gestures[0].distance, 100);
+    assert.equal(gestures[0].configuration.actionThreshold, 100);
+    assert.deepEqual(gestures[0].configuration.allowedDirections, [Direction.UP]);
+
+    // The new settings are active from the next BEGIN.
+    swipe(recognizer, {dy: 10, steps: 5});
+    assert.equal(gestures.length, 2);
+    assert.equal(gestures[1].direction, Direction.DOWN);
+    assert.equal(gestures[1].configuration.actionThreshold, 50);
+    assert.deepEqual(gestures[1].configuration.allowedDirections, [Direction.DOWN]);
+});
+
+test('strictness and orientations are snapshotted at gesture begin', () => {
+    const {recognizer, gestures} = makeRecognizer({
+        diagonalRatio: 2,
+        allowedOrientations: ['vertical', 'horizontal'],
+        actionThreshold: 100,
+    });
+
+    send(recognizer, GesturePhase.BEGIN, 4);
+    send(recognizer, GesturePhase.UPDATE, 4, 5, 5); // Below classify threshold.
+    recognizer.diagonalRatio = 3;
+    recognizer.allowedOrientations = ['horizontal'];
+    send(recognizer, GesturePhase.UPDATE, 4, 5, 15);
+    send(recognizer, GesturePhase.UPDATE, 4, 0, 80);
+
+    assert.equal(gestures.length, 1);
+    assert.equal(gestures[0].direction, Direction.DOWN);
+    assert.equal(gestures[0].configuration.diagonalRatio, 2);
+    assert.deepEqual(
+        gestures[0].configuration.allowedOrientations,
+        ['vertical', 'horizontal']);
+});
+
 test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({actionThreshold: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({fingerCount: 0}), TypeError);
