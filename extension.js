@@ -47,8 +47,8 @@ export default class GesturaExtension extends Extension {
                 this._settings.get_int('diagonal-strictness')),
             allowedOrientations: this._allowedOrientations(),
             allowedDirections: this._allowedDirections(),
-            onGesture: ({direction, distance, time}) =>
-                this._onGesture(direction, distance, time),
+            onGesture: ({direction, distance, time, configuration}) =>
+                this._onGesture(direction, distance, time, configuration),
         });
 
         this._settingsId = this._settings.connect('changed::action-threshold', () => {
@@ -146,11 +146,15 @@ export default class GesturaExtension extends Extension {
         }
     }
 
-    _onGesture(direction, distance, time) {
+    _onGesture(direction, distance, time, configuration = null) {
+        // Use the preferences captured at BEGIN, not values that may have
+        // changed while the touchpad gesture was still in progress.
+        const allowed = configuration?.allowedDirections ?? this._allowedDirections();
         const action = actionForDirection(direction, {
-            minimize: this._settings.get_boolean('enable-minimize'),
-            restore: this._settings.get_boolean('enable-restore'),
-            workspaceMove: this._settings.get_boolean('enable-workspace-move'),
+            minimize: allowed.includes(Direction.DOWN),
+            restore: allowed.includes(Direction.UP),
+            workspaceMove: allowed.includes(Direction.LEFT) ||
+                allowed.includes(Direction.RIGHT),
         });
 
         if (!action) {
