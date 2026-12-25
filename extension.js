@@ -162,7 +162,13 @@ export default class GesturaExtension extends Extension {
             return Clutter.EVENT_PROPAGATE;
         }
 
-        const [dx, dy] = event.get_gesture_motion_delta_unaccelerated();
+        // Only UPDATE carries motion data used by the recognizer. Avoid an
+        // unnecessary GI call and returned-pair allocation on BEGIN/END/CANCEL.
+        let dx = 0;
+        let dy = 0;
+        if (phase === GesturePhase.UPDATE)
+            [dx, dy] = event.get_gesture_motion_delta_unaccelerated();
+
         const claimed = this._recognizer.handleEvent({
             phase,
             fingerCount: event.get_touchpad_gesture_finger_count(),
