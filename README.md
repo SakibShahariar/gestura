@@ -18,43 +18,115 @@ entries are dropped. Other gestures are left to GNOME.
 
 ## Requirements
 
-- GNOME Shell **51** on **Wayland**
+- GNOME Shell **51** running on **Wayland**
 - A touchpad with four-finger swipe support
-- `glib-compile-schemas` (only for building the bundle from source)
+- `gnome-extensions` (provided by GNOME)
+- `glib-compile-schemas` and Python 3 (only when building from source)
 
-## Installation
+Gestura is not currently intended for GNOME Shell versions other than 51 or
+X11 sessions.
 
-Download the bundle from the
-[latest release](https://github.com/SakibShahariar/gestura/releases) and
-install it:
+## Install
 
-```sh
-gnome-extensions install --force gestura@sakibshahariar.github.io.shell-extension.zip
-```
+### Option A: Install a release (recommended)
 
-Or build a bundle from source:
+1. Download the ZIP from [GitHub Releases](https://github.com/SakibShahariar/gestura/releases).
+2. From the directory containing the downloaded file, run:
+
+   ```sh
+   gnome-extensions install --force ./gestura@sakibshahariar.github.io.shell-extension.zip
+   ```
+
+3. **Log out and back in.** GNOME Shell 51 discovers newly installed extensions
+   at session startup.
+4. Enable Gestura:
+
+   ```sh
+   gnome-extensions enable gestura@sakibshahariar.github.io
+   ```
+
+5. Open its preferences:
+
+   ```sh
+   gnome-extensions prefs gestura@sakibshahariar.github.io
+   ```
+
+### Option B: Build and install from source
+
+This creates the same distributable ZIP from the current checkout:
 
 ```sh
 git clone https://github.com/SakibShahariar/gestura.git
 cd gestura
 python3 scripts/package.py
-gnome-extensions install --force gestura@sakibshahariar.github.io.shell-extension.zip
+gnome-extensions install --force ./gestura@sakibshahariar.github.io.shell-extension.zip
 ```
 
-Or link a checkout for development:
+Then log out and back in, and enable Gestura with the command shown in Option A.
+The packaging script compiles the GSettings schema and includes only runtime
+files in the ZIP; it does not install anything system-wide.
+
+### Option C: Link a checkout for development
+
+To run directly from a working tree instead of installing a ZIP:
 
 ```sh
+git clone https://github.com/SakibShahariar/gestura.git
+cd gestura
+mkdir -p ~/.local/share/gnome-shell/extensions
 ln -s "$PWD" ~/.local/share/gnome-shell/extensions/gestura@sakibshahariar.github.io
 ```
 
-GNOME 51 discovers extensions only at startup, so **log out and back in**, then:
+Log out and back in, then enable the extension. When changing source files,
+log out and back in again to load the updated code. This development method
+does not create an independently managed copy of the extension.
+
+## Update
+
+### Update a release or source-built installation
+
+1. Download the newest ZIP from [GitHub Releases](https://github.com/SakibShahariar/gestura/releases),
+   or build a fresh ZIP from the updated source checkout with
+   `python3 scripts/package.py`.
+2. Install it over the existing user installation:
+
+   ```sh
+   gnome-extensions install --force ./gestura@sakibshahariar.github.io.shell-extension.zip
+   ```
+
+   You do not need to uninstall the previous version first.
+3. Log out and back in so GNOME Shell loads the replaced files.
+4. If Gestura is not active afterward, enable it:
+
+   ```sh
+   gnome-extensions enable gestura@sakibshahariar.github.io
+   ```
+
+### Update a development checkout
 
 ```sh
-gnome-extensions enable gestura@sakibshahariar.github.io
+cd /path/to/gestura
+git pull --ff-only
 ```
 
-Use `gnome-extensions prefs|disable|uninstall gestura@sakibshahariar.github.io`
-to manage it. To update, rebuild and reinstall with `--force`, then log out/in.
+Then log out and back in. A linked checkout uses the files in that directory
+directly, so there is no ZIP installation step.
+
+## Manage, disable, or uninstall
+
+Use the extension UUID `gestura@sakibshahariar.github.io`:
+
+```sh
+gnome-extensions info gestura@sakibshahariar.github.io
+gnome-extensions disable gestura@sakibshahariar.github.io
+gnome-extensions enable gestura@sakibshahariar.github.io
+gnome-extensions uninstall gestura@sakibshahariar.github.io
+```
+
+Uninstalling removes the user-installed extension. For a development symlink,
+remove the symlink from
+`~/.local/share/gnome-shell/extensions/gestura@sakibshahariar.github.io`
+instead; keep or delete your source checkout separately.
 
 ## Preferences
 
@@ -77,10 +149,16 @@ workspaces stay available via the keyboard and Activities. Details are in
 
 ## Troubleshooting
 
-- **Not listed after install:** log out and back in.
-- **No action on a swipe:** check the switches, window focus, and swipe length;
-  the journal logs `performed` or `no-op`.
+- **Not listed after install:** log out and back in, then check
+  `gnome-extensions list`.
+- **Installed but inactive:** run
+  `gnome-extensions info gestura@sakibshahariar.github.io` and enable it.
+- **No action on a swipe:** check the preference switches, window focus, and
+  swipe length; the journal logs `performed` or `no-op`.
 - **Inspect logs:** `journalctl --user -f | grep Gestura`.
+- **Still failing:** check the GNOME Shell version and session type with
+  `gnome-shell --version` and `echo "$XDG_SESSION_TYPE"`; Gestura requires
+  GNOME Shell 51 on Wayland.
 
 ## Development
 
