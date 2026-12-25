@@ -170,6 +170,31 @@ test('changing finger count mid-gesture cancels recognition', () => {
     assert.equal(gestures.length, 1);
 });
 
+test('claimed gesture remains claimed until END after finger-count mismatch', () => {
+    const {recognizer, gestures} = makeRecognizer();
+    send(recognizer, GesturePhase.BEGIN, 4);
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -20);
+    assert.equal(gestures.length, 0);
+
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 3, 0, -1), true);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 3, 0, -1), true);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -1), true);
+    assert.equal(send(recognizer, GesturePhase.END, 3), true);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -100), false);
+    assert.equal(gestures.length, 0);
+});
+
+test('finger-count mismatch before classification remains unclaimed until terminal event', () => {
+    const {recognizer} = makeRecognizer();
+    send(recognizer, GesturePhase.BEGIN, 4);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 3, 0, -5), false);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -100), false);
+    assert.equal(send(recognizer, GesturePhase.END, 4), false);
+
+    assert.equal(send(recognizer, GesturePhase.BEGIN, 4), false);
+    assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -20), true);
+});
+
 test('reset discards an in-progress gesture', () => {
     const {recognizer, gestures} = makeRecognizer();
     send(recognizer, GesturePhase.BEGIN, 4);
