@@ -401,6 +401,30 @@ test('strictness and orientations are snapshotted at gesture begin', () => {
         ['vertical', 'horizontal']);
 });
 
+test('gesture context is snapshotted at BEGIN', () => {
+    let context = {focusRestoredWindow: false, showOsd: true};
+    const {recognizer, gestures} = makeRecognizer({
+        getGestureContext: () => ({...context}),
+    });
+
+    send(recognizer, GesturePhase.BEGIN, 4);
+    context = {focusRestoredWindow: true, showOsd: false};
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -100);
+
+    assert.equal(gestures.length, 1);
+    assert.deepEqual(gestures[0].configuration.context, {
+        focusRestoredWindow: false,
+        showOsd: true,
+    });
+
+    send(recognizer, GesturePhase.BEGIN, 4);
+    send(recognizer, GesturePhase.UPDATE, 4, 0, -100);
+    assert.deepEqual(gestures[1].configuration.context, {
+        focusRestoredWindow: true,
+        showOsd: false,
+    });
+});
+
 test('configuration is validated', () => {
     assert.throws(() => new GestureRecognizer({actionThreshold: 0}), TypeError);
     assert.throws(() => new GestureRecognizer({fingerCount: 0}), TypeError);
