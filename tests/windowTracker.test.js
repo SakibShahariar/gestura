@@ -96,6 +96,24 @@ test('seeds windows that were already minimized at startup', () => {
     assert.equal(history.pop(), first);
 });
 
+test('reuses signal callbacks across all tracked windows', () => {
+    const first = new MockWindow();
+    const second = new MockWindow();
+    const {tracker} = makeTracker({windows: [first, second]});
+
+    tracker.start();
+
+    const handlerFor = (window, signal) =>
+        [...window._handlers.values()].find(entry => entry.signal === signal).handler;
+
+    assert.equal(
+        handlerFor(first, 'notify::minimized'),
+        handlerFor(second, 'notify::minimized'));
+    assert.equal(
+        handlerFor(first, 'unmanaged'),
+        handlerFor(second, 'unmanaged'));
+});
+
 test('tracks new windows and pushes when they are minimized', () => {
     const {display, history, tracker} = makeTracker();
     tracker.start();
