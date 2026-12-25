@@ -72,6 +72,7 @@ jobs:
           expected = {
               "metadata.json",
               "extension.js",
+              "cleanup.js",
               "actionDispatch.js",
               "actionFeedback.js",
               "prefs.js",
