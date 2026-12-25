@@ -5,11 +5,12 @@ import {Direction} from '../gestureRecognizer.js';
 import {WindowActions} from '../windowActions.js';
 import {WindowHistory} from '../windowHistory.js';
 
-function makeActions({eligible = true, stale = false} = {}) {
+function makeActions({eligible = true, workspaceEligible = eligible, stale = false} = {}) {
     const history = new WindowHistory({isStale: window => window.stale ?? stale});
     const actions = new WindowActions({
         history,
         isEligible: () => eligible,
+        isWorkspaceMoveEligible: () => workspaceEligible,
     });
     return {actions, history};
 }
@@ -249,6 +250,25 @@ test('failed restore preserves history so the same window can be retried', () =>
     assert.equal(history.size, 0);
 });
 
+
+test('supported windows can move even when they cannot be minimized', () => {
+    const {actions} = makeActions({eligible: false, workspaceEligible: true});
+    const window = movingWindow();
+    window.can_minimize = () => false;
+
+    assert.equal(actions.moveFocusedToWorkspace(
+        Direction.RIGHT, {get_focus_window: () => window}, makeWorkspaceManager()), true);
+    assert.equal(window.workspace.index, 2);
+});
+
+test('workspace-ineligible windows are not moved', () => {
+    const {actions} = makeActions({workspaceEligible: false});
+    const window = movingWindow();
+
+    assert.equal(actions.moveFocusedToWorkspace(
+        Direction.RIGHT, {get_focus_window: () => window}, makeWorkspaceManager()), false);
+    assert.equal(window.workspace, undefined);
+});
 
 test('sticky windows on all workspaces are not moved', () => {
     const {actions} = makeActions();
