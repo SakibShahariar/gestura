@@ -73,6 +73,9 @@ To run directly from a working tree instead of installing a ZIP:
 ```sh
 git clone https://github.com/SakibShahariar/gestura.git
 cd gestura
+# Compile the GSettings schema in-place; the packaging script does this
+# automatically for ZIP installs, but a development symlink needs this step.
+glib-compile-schemas --strict schemas/
 mkdir -p ~/.local/share/gnome-shell/extensions
 ln -s "$PWD" ~/.local/share/gnome-shell/extensions/gestura@sakibshahariar.github.io
 ```
@@ -151,6 +154,12 @@ workspaces stay available via the keyboard and Activities. Details are in
 
 - **Not listed after install:** log out and back in, then check
   `gnome-extensions list`.
+- **Preferences report that `schemas/gschemas.compiled` is missing:** this
+  usually means a development symlink was created without compiling its schema.
+  From the source checkout run
+  `glib-compile-schemas --strict schemas/`, then reopen Preferences. For a
+  ZIP installation, rebuild and reinstall using `python3 scripts/package.py`
+  and `gnome-extensions install --force ./gestura@sakibshahariar.github.io.shell-extension.zip`.
 - **Installed but inactive:** run
   `gnome-extensions info gestura@sakibshahariar.github.io` and enable it.
 - **No action on a swipe:** check the preference switches, window focus, and
