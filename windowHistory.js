@@ -21,12 +21,10 @@ export class WindowHistory {
         return this._windows.length;
     }
 
-    /** Record a window as the most recently minimized one. */
     push(window) {
         if (!window || this.isStale(window))
             return false;
 
-        // Avoid duplicate entries if a window is minimized again.
         this._windows = this._windows.filter(entry => entry !== window);
         this._windows.unshift(window);
         if (this._windows.length > this.limit)
@@ -34,20 +32,29 @@ export class WindowHistory {
         return true;
     }
 
-    /** Remove a specific window from the history. */
     remove(window) {
         const before = this._windows.length;
         this._windows = this._windows.filter(entry => entry !== window);
         return this._windows.length !== before;
     }
 
-    /** Return the newest still-eligible window, discarding stale entries. */
-    pop() {
+    /** Return the newest valid entry without consuming it. */
+    peek() {
         while (this._windows.length > 0) {
-            const window = this._windows.shift();
+            const window = this._windows[0];
             if (!this.isStale(window))
                 return window;
+            this._windows.shift();
         }
         return null;
+    }
+
+    /** Consume and return the newest still-eligible window. */
+    pop() {
+        const window = this.peek();
+        if (!window)
+            return null;
+        this._windows.shift();
+        return window;
     }
 }
