@@ -76,3 +76,31 @@ test('history is bounded', () => {
     assert.equal(history.pop().id, 3);
     assert.equal(history.pop().id, 2);
 });
+
+test('refreshing an existing entry preserves LIFO order and evicts the oldest', () => {
+    const history = new WindowHistory({limit: 2});
+    const first = {id: 1};
+    const second = {id: 2};
+    const third = {id: 3};
+    history.push(first);
+    history.push(second);
+    history.push(first);
+    history.push(third);
+
+    assert.equal(history.size, 2);
+    assert.equal(history.pop(), third);
+    assert.equal(history.pop(), first);
+    assert.equal(history.pop(), null);
+});
+
+test('peek prunes stale newest entries without consuming a valid entry', () => {
+    const history = new WindowHistory({isStale: window => window.stale});
+    const valid = {id: 1, stale: false};
+    history.push(valid);
+    history.push({id: 2, stale: true});
+
+    assert.equal(history.peek(), valid);
+    assert.equal(history.size, 1);
+    assert.equal(history.peek(), valid);
+    assert.equal(history.size, 1);
+});
