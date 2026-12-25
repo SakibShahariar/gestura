@@ -26,3 +26,18 @@ export function runSetupTransaction(setup, rollback) {
         throw error;
     }
 }
+
+// Run a gesture callback without allowing action failures to escape the event
+// handler that is responsible for retaining ownership of the claimed stream.
+export function runSafely(callback, onError = () => {}) {
+    try {
+        return callback();
+    } catch (error) {
+        try {
+            onError(error);
+        } catch {
+            // Diagnostics must never break the caller's event handling.
+        }
+        return undefined;
+    }
+}
