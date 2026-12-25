@@ -184,6 +184,16 @@ test('claimed gesture remains claimed until END after finger-count mismatch', ()
     assert.equal(gestures.length, 0);
 });
 
+test('claimed gesture resets when the mismatched event itself is terminal', () => {
+    for (const terminal of [GesturePhase.END, GesturePhase.CANCEL]) {
+        const {recognizer} = makeRecognizer();
+        send(recognizer, GesturePhase.BEGIN, 4);
+        assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -20), true);
+        assert.equal(send(recognizer, terminal, 3), true);
+        assert.equal(send(recognizer, GesturePhase.UPDATE, 4, 0, -100), false);
+    }
+});
+
 test('finger-count mismatch before classification remains unclaimed until terminal event', () => {
     const {recognizer} = makeRecognizer();
     send(recognizer, GesturePhase.BEGIN, 4);
