@@ -7,7 +7,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {actionForDirection} from './actionDispatch.js';
-import {runCleanupSteps, runSetupTransaction} from './cleanup.js';
+import {runCleanupSteps, runSafely, runSetupTransaction} from './cleanup.js';
 import {feedbackFor} from './actionFeedback.js';
 import {
     Direction,
@@ -68,7 +68,11 @@ export default class GesturaExtension extends Extension {
                     showOsd: this._settings.get_boolean('show-osd'),
                 }),
                 onGesture: ({direction, distance, time, configuration}) =>
-                    this._onGesture(direction, distance, time, configuration),
+                    runSafely(
+                        () => this._onGesture(direction, distance, time, configuration),
+                        error => console.error(
+                            `Gestura: action failed for swipe ${direction}: ${error}`),
+                    ),
             });
 
             this._settingsId = this._settings.connect('changed::action-threshold', () => {
