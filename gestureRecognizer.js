@@ -29,6 +29,8 @@ export function ratioForStrictness(index) {
     return STRICTNESS_PRESETS[value].ratio;
 }
 
+const VALID_PHASES = new Set(Object.values(GesturePhase));
+
 const State = Object.freeze({
     IDLE: 'idle',
     PENDING: 'pending',
@@ -112,7 +114,7 @@ export class GestureRecognizer {
      * @returns {boolean} true when Gestura claims the event
      */
     handleEvent({phase, fingerCount, dx = 0, dy = 0, time = 0}) {
-        if (!Object.values(GesturePhase).includes(phase))
+        if (!VALID_PHASES.has(phase))
             return false;
 
         const deltaX = this._finite(dx);
@@ -197,8 +199,9 @@ export class GestureRecognizer {
             this._cumulativeX += dx;
             this._cumulativeY += dy;
 
-            const distance = Math.hypot(this._cumulativeX, this._cumulativeY);
-            if (distance < this.classifyThreshold)
+            const distanceSquared = this._cumulativeX * this._cumulativeX +
+                this._cumulativeY * this._cumulativeY;
+            if (distanceSquared < this.classifyThreshold * this.classifyThreshold)
                 return false;
 
             const absX = Math.abs(this._cumulativeX);
@@ -249,9 +252,9 @@ export class GestureRecognizer {
         if (this._fired || this._state !== State.HANDLING || !this._direction)
             return;
 
-        const travelled = [Direction.UP, Direction.LEFT].includes(this._direction)
-            ? -this._distance
-            : this._distance;
+        const isNegativeDirection = this._direction === Direction.UP ||
+            this._direction === Direction.LEFT;
+        const travelled = isNegativeDirection ? -this._distance : this._distance;
 
         const config = this._gestureConfig ?? this;
         if (travelled >= config.actionThreshold) {
@@ -273,8 +276,11 @@ export class GestureRecognizer {
     }
 
     _finite(value) {
+        if (typeof value === 'number')
+            return Number.isFinite(value) ? value : 0;
+
         try {
-            const number = typeof value === 'number' ? value : Number(value);
+            const number = Number(value);
             return Number.isFinite(number) ? number : 0;
         } catch {
             return 0;
