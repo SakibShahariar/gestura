@@ -57,8 +57,8 @@
       <default>100</default>
       <summary>Gesture sensitivity</summary>
       <description>
-        Distance in unaccelerated touchpad units a four-finger vertical swipe
-        must travel before the configured action runs.
+        Distance in unaccelerated touchpad units an enabled four-finger swipe
+        must travel before its configured action runs.
       </description>
     </key>
   </schema>
