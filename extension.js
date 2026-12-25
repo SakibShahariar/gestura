@@ -27,6 +27,7 @@ const ELIGIBLE_TYPES = [
 export default class GesturaExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        this._gestureOwned = false;
 
         this._history = new WindowHistory({
             isStale: window => this._isStale(window),
@@ -99,6 +100,7 @@ export default class GesturaExtension extends Extension {
 
         this._recognizer?.reset();
         this._recognizer = null;
+        this._gestureOwned = false;
         this._tracker?.stop();
         this._tracker = null;
         this._history?.reset();
@@ -111,13 +113,17 @@ export default class GesturaExtension extends Extension {
         if (event.type() !== Clutter.EventType.TOUCHPAD_SWIPE)
             return Clutter.EVENT_PROPAGATE;
 
-        // Leave overview, lock-screen and modal input modes untouched.
-        if ((Main.actionMode & Shell.ActionMode.NORMAL) === 0)
-            return Clutter.EVENT_PROPAGATE;
-
         const phase = this._phaseFor(event.get_gesture_phase());
         if (!phase)
+            return this._gestureOwned ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
+
+        // Do not start claiming gestures in overview, lock-screen or modal
+        // modes. If Gestura already claimed this stream, however, retain
+        // ownership through END/CANCEL even if Shell changes action mode.
+        if ((Main.actionMode & Shell.ActionMode.NORMAL) === 0 && !this._gestureOwned) {
+            this._recognizer.reset();
             return Clutter.EVENT_PROPAGATE;
+        }
 
         const [dx, dy] = event.get_gesture_motion_delta_unaccelerated();
         const claimed = this._recognizer.handleEvent({
@@ -128,7 +134,14 @@ export default class GesturaExtension extends Extension {
             time: event.get_time(),
         });
 
-        return claimed ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
+        if (claimed)
+            this._gestureOwned = true;
+
+        const owned = this._gestureOwned;
+        if (phase === GesturePhase.END || phase === GesturePhase.CANCEL)
+            this._gestureOwned = false;
+
+        return claimed || owned ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
     }
 
     _phaseFor(phase) {
