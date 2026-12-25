@@ -12,3 +12,17 @@ export function runCleanupSteps(steps, onError = () => {}) {
         }
     }
 }
+
+// Roll back partial setup and preserve the original initialization failure.
+export function runSetupTransaction(setup, rollback) {
+    try {
+        return setup();
+    } catch (error) {
+        try {
+            rollback();
+        } catch {
+            // Rollback failures must not hide the original setup error.
+        }
+        throw error;
+    }
+}
