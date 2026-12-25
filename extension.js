@@ -33,6 +33,13 @@ export default class GesturaExtension extends Extension {
         this._tracker = null;
         this._recognizer = null;
         this._gestureOwned = false;
+        this._gestureEvent = {
+            phase: null,
+            fingerCount: 0,
+            dx: 0,
+            dy: 0,
+            time: 0,
+        };
         this._eventId = null;
         this._settingsId = null;
         this._strictnessId = null;
@@ -136,6 +143,7 @@ export default class GesturaExtension extends Extension {
 
         this._gestureOwned = false;
         this._recognizer = null;
+        this._gestureEvent = null;
         this._tracker = null;
         this._history = null;
         this._actions = null;
@@ -169,13 +177,14 @@ export default class GesturaExtension extends Extension {
         if (phase === GesturePhase.UPDATE)
             [dx, dy] = event.get_gesture_motion_delta_unaccelerated();
 
-        const claimed = this._recognizer.handleEvent({
-            phase,
-            fingerCount: event.get_touchpad_gesture_finger_count(),
-            dx,
-            dy,
-            time: event.get_time(),
-        });
+        // Reuse one payload object instead of allocating on every input event.
+        const gestureEvent = this._gestureEvent;
+        gestureEvent.phase = phase;
+        gestureEvent.fingerCount = event.get_touchpad_gesture_finger_count();
+        gestureEvent.dx = dx;
+        gestureEvent.dy = dy;
+        gestureEvent.time = event.get_time();
+        const claimed = this._recognizer.handleEvent(gestureEvent);
 
         if (claimed)
             this._gestureOwned = true;
