@@ -57,6 +57,8 @@ export class GestureRecognizer {
     } = {}) {
         if (!Number.isInteger(fingerCount) || fingerCount < 1)
             throw new TypeError('fingerCount must be a positive integer');
+        if (!Number.isFinite(classifyThreshold) || classifyThreshold <= 0)
+            throw new TypeError('classifyThreshold must be a positive finite number');
         if (!Number.isFinite(actionThreshold) || actionThreshold <= 0)
             throw new TypeError('actionThreshold must be a positive number');
         if (!Number.isFinite(diagonalRatio) || diagonalRatio < 1)
@@ -271,7 +273,11 @@ export class GestureRecognizer {
     }
 
     _finite(value) {
-        const number = typeof value === 'number' ? value : Number(value);
-        return Number.isFinite(number) ? number : 0;
+        try {
+            const number = typeof value === 'number' ? value : Number(value);
+            return Number.isFinite(number) ? number : 0;
+        } catch {
+            return 0;
+        }
     }
 }
