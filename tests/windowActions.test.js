@@ -83,16 +83,6 @@ test('restores the newest window once', () => {
     assert.equal(actions.restoreLast(), true);
     assert.equal(first.unminimizeCalls, 1);
     assert.equal(actions.restoreLast(), false);
-    assert.equal(history.peek(), window);
-    assert.equal(history.size, 1);
-
-    window.unminimize = () => {
-        window.unminimizeCalls++;
-        window.minimized = false;
-    };
-    assert.equal(actions.restoreLast(), true);
-    assert.equal(window.unminimizeCalls, 1);
-    assert.equal(history.size, 0);
 });
 
 test('optionally focuses the restored window', () => {
@@ -247,4 +237,14 @@ test('failed restore preserves history so the same window can be retried', () =>
     history.push(window);
 
     assert.equal(actions.restoreLast(), false);
+    assert.equal(history.peek(), window);
+    assert.equal(history.size, 1);
+
+    window.unminimize = () => {
+        window.unminimizeCalls++;
+        window.minimized = false;
+    };
+    assert.equal(actions.restoreLast(), true);
+    assert.equal(window.unminimizeCalls, 1);
+    assert.equal(history.size, 0);
 });
